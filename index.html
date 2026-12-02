@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniSearch - Buscador Rápido de Recursos</title>
+    <style>
+        :root {
+            --verde: #006341;
+            --verde-oscuro: #00472e;
+            --fondo: #f4f7f5;
+            --tarjeta: #ffffff;
+            --texto: #1f2933;
+            --borde: #d9e2ec;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: var(--fondo);
+            color: var(--texto);
+            padding: 20px;
+        }
+        .contenedor {
+            max-width: 840px;
+            margin: 0 auto;
+        }
+        header {
+            background-color: var(--verde);
+            color: #ffffff;
+            padding: 18px 22px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        header h1 {
+            margin: 0 0 6px 0;
+            font-size: 1.5rem;
+        }
+        header p {
+            margin: 0;
+            font-size: 0.9rem;
+            opacity: 0.92;
+        }
+        .panel {
+            background: var(--tarjeta);
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+        .fila {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .campo {
+            flex: 1 1 180px;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        input, select {
+            padding: 9px 10px;
+            border: 1px solid var(--borde);
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        button {
+            background-color: var(--verde);
+            color: #ffffff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: var(--verde-oscuro);
+        }
+        .secundario {
+            background-color: #52606d;
+        }
+        .secundario:hover {
+            background-color: #3e4c59;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--tarjeta);
+        }
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid var(--borde);
+            text-align: left;
+            font-size: 0.92rem;
+        }
+        th {
+            background-color: #eef3f0;
+        }
+        .contador {
+            margin-top: 12px;
+            font-size: 0.95rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <header>
+            <h1>OmniSearch — Índice y Filtro Rápido</h1>
+            <p>CECyTEC Plantel 5 Coyote | Grupo 302 | Sesión 1 de Diciembre de 2026</p>
+        </header>
+
+        <section class="panel">
+            <h2>Buscar o Filtrar Elementos</h2>
+            <div class="fila">
+                <div class="campo">
+                    <label for="busqueda">Palabra clave</label>
+                    <input type="text" id="busqueda" placeholder="Ej. SQLite, Git, Red, Manual...">
+                </div>
+                <div class="campo">
+                    <label for="categoria">Categoría</label>
+                    <select id="categoria">
+                        <option value="Todas">Todas las categorías</option>
+                        <option value="Guía">Guía</option>
+                        <option value="Plantilla">Plantilla</option>
+                        <option value="Checklist">Checklist</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" id="btn-filtrar">Aplicar Filtro</button>
+                <button type="button" id="btn-limpiar" class="secundario">Restablecer</button>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Resultados</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Recurso</th>
+                        <th>Categoría</th>
+                        <th>Etiqueta</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpo-resultados"></tbody>
+            </table>
+            <div class="contador" id="contador-resultados">Mostrando 0 elementos</div>
+        </section>
+    </div>
+
+    <script>
+        const catalogo = [
+            { codigo: "OM-01", nombre: "Guía de despliegue web y recarga de servicio", categoria: "Guía", etiqueta: "Nube / WSGI" },
+            { codigo: "OM-02", nombre: "Plantilla de bitácora QA y casos límite", categoria: "Plantilla", etiqueta: "Pruebas / Bugs" },
+            { codigo: "OM-03", nombre: "Checklist de revisión en banco y defensa oral", categoria: "Checklist", etiqueta: "Evaluación" },
+            { codigo: "OM-04", nombre: "Guía de consultas SQLite con parámetros seguros", categoria: "Guía", etiqueta: "SQLite / Datos" },
+            { codigo: "OM-05", nombre: "Plantilla de repositorio con .gitignore y README", categoria: "Plantilla", etiqueta: "GitHub / Control" }
+        ];
+
+        const inputBusqueda = document.getElementById("busqueda");
+        const selectCategoria = document.getElementById("categoria");
+        const cuerpoResultados = document.getElementById("cuerpo-resultados");
+        const contadorResultados = document.getElementById("contador-resultados");
+
+        function filtrarCatalogo() {
+            const texto = inputBusqueda.value.trim().toLowerCase();
+            const cat = selectCategoria.value;
+
+            const filtrados = catalogo.filter(item => {
+                const coincideCat = (cat === "Todas") || (item.categoria === cat);
+                const coincideTexto = !texto ||
+                    item.nombre.toLowerCase().includes(texto) ||
+                    item.codigo.toLowerCase().includes(texto) ||
+                    item.etiqueta.toLowerCase().includes(texto);
+                return coincideCat && coincideTexto;
+            });
+
+            renderizar(filtrados);
+        }
+
+        function renderizar(lista) {
+            if (lista.length === 0) {
+                cuerpoResultados.innerHTML = '<tr><td colspan="4" style="text-align: center;">No se encontraron coincidencias.</td></tr>';
+                contadorResultados.textContent = "Mostrando 0 elementos";
+                return;
+            }
+
+            cuerpoResultados.innerHTML = lista.map(item => `
+                <tr>
+                    <td><code>${item.codigo}</code></td>
+                    <td><strong>${item.nombre}</strong></td>
+                    <td>${item.categoria}</td>
+                    <td>${item.etiqueta}</td>
+                </tr>
+            `).join("");
+
+            contadorResultados.textContent = `Mostrando ${lista.length} elemento(s)`;
+        }
+
+        document.getElementById("btn-filtrar").addEventListener("click", filtrarCatalogo);
+        document.getElementById("btn-limpiar").addEventListener("click", () => {
+            inputBusqueda.value = "";
+            selectCategoria.value = "Todas";
+            filtrarCatalogo();
+        });
+        inputBusqueda.addEventListener("input", filtrarCatalogo);
+        selectCategoria.addEventListener("change", filtrarCatalogo);
+
+        filtrarCatalogo();
+    </script>
+</body>
+</html>
